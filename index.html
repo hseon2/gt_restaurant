@@ -208,10 +208,26 @@
             margin-bottom: 16px;
             box-shadow: var(--shadow-sm);
             border: 1px solid var(--border);
+            display: flex;
+            gap: 12px;
+            align-items: center;
         }
 
         .search-box {
+            flex: 1;
             margin-bottom: 0;
+        }
+
+        .search-sort-group {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .search-sort-group .sort-btn {
+            padding: 10px 16px;
+            white-space: nowrap;
+            width: auto;
         }
 
         .search-input {
@@ -389,12 +405,6 @@
             font-weight: 500;
         }
 
-        .sort-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
         .sort-btn {
             padding: 10px 14px;
             background: var(--background);
@@ -402,12 +412,11 @@
             border: 1px solid var(--border);
             border-radius: calc(var(--radius) - 4px);
             cursor: pointer;
-            font-size: 0.8em;
+            font-size: 0.85em;
             font-family: inherit;
             font-weight: 500;
             transition: all 0.2s ease;
-            text-align: left;
-            width: 100%;
+            white-space: nowrap;
         }
 
         .sort-btn:hover {
@@ -586,12 +595,16 @@
                 margin-bottom: 16px;
             }
 
-            .sort-buttons {
-                flex-direction: row;
-                gap: 8px;
+            .search-filter-container {
+                flex-direction: column;
+                align-items: stretch;
             }
 
-            .sort-btn {
+            .search-sort-group {
+                width: 100%;
+            }
+
+            .search-sort-group .sort-btn {
                 flex: 1;
             }
         }
@@ -1098,25 +1111,6 @@
                             </div>
                         </div>
 
-                        {/* 정렬 */}
-                        <div className="sidebar-section">
-                            <span className="sidebar-section-title">📊 정렬</span>
-                            <div className="sort-buttons">
-                                <button
-                                    className={`sort-btn ${sortBy === 'distance' ? 'active' : ''}`}
-                                    onClick={() => handleSortChange('distance')}
-                                >
-                                    🚶 가까운 순
-                                </button>
-                                <button
-                                    className={`sort-btn ${sortBy === 'capacity' ? 'active' : ''}`}
-                                    onClick={() => handleSortChange('capacity')}
-                                >
-                                    👥 수용인원 많은 순
-                                </button>
-                            </div>
-                        </div>
-
                         {/* 필터 초기화 */}
                         {(searchQuery !== '' || selectedCategory !== '전체' || minCapacity !== '') && (
                             <div className="sidebar-section">
@@ -1134,7 +1128,7 @@
                     {/* 메인 콘텐츠 */}
                     <div className="main-content">
                         <div className="container">
-                            {/* 검색 영역 */}
+                            {/* 검색 및 정렬 영역 */}
                             <div className="search-filter-container">
                                 <div className="search-box">
                                     <input
@@ -1144,6 +1138,20 @@
                                         value={searchQuery}
                                         onChange={handleSearchChange}
                                     />
+                                </div>
+                                <div className="search-sort-group">
+                                    <button
+                                        className={`sort-btn ${sortBy === 'distance' ? 'active' : ''}`}
+                                        onClick={() => handleSortChange('distance')}
+                                    >
+                                        🚶 가까운 순
+                                    </button>
+                                    <button
+                                        className={`sort-btn ${sortBy === 'capacity' ? 'active' : ''}`}
+                                        onClick={() => handleSortChange('capacity')}
+                                    >
+                                        👥 수용인원순
+                                    </button>
                                 </div>
                             </div>
 
