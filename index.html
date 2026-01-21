@@ -1,0 +1,1205 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>회식 장소 추천 서비스 - 서초구 모범음식점</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Lora:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <!-- Kakao Maps SDK -->
+    <!-- 
+        🔑 카카오맵 API 키 설정 방법:
+        1. https://developers.kakao.com/ 에서 로그인
+        2. "내 애플리케이션" > "애플리케이션 추가하기"
+        3. JavaScript 키 복사
+        4. 아래 YOUR_KAKAO_API_KEY 를 복사한 키로 교체
+        
+        예시: appkey=1234567890abcdefghijklmnopqrstuv
+    -->
+    <script type="text/javascript" src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=1c64e992b0cf2ab95278f52e8d6487f8&libraries=services&autoload=false"></script>
+    <style>
+        :root {
+            --background: oklch(0.9940 0 0);
+            --foreground: oklch(0 0 0);
+            --card: oklch(0.9940 0 0);
+            --card-foreground: oklch(0 0 0);
+            --popover: oklch(0.9911 0 0);
+            --popover-foreground: oklch(0 0 0);
+            --primary: oklch(0.5393 0.2713 286.7462);
+            --primary-foreground: oklch(1.0000 0 0);
+            --secondary: oklch(0.9540 0.0063 255.4755);
+            --secondary-foreground: oklch(0.1344 0 0);
+            --muted: oklch(0.9702 0 0);
+            --muted-foreground: oklch(0.4386 0 0);
+            --accent: oklch(0.9393 0.0288 266.3680);
+            --accent-foreground: oklch(0.5445 0.1903 259.4848);
+            --destructive: oklch(0.6290 0.1902 23.0704);
+            --destructive-foreground: oklch(1.0000 0 0);
+            --border: oklch(0.9300 0.0094 286.2156);
+            --input: oklch(0.9401 0 0);
+            --ring: oklch(0 0 0);
+            --chart-1: oklch(0.7459 0.1483 156.4499);
+            --chart-2: oklch(0.5393 0.2713 286.7462);
+            --chart-3: oklch(0.7336 0.1758 50.5517);
+            --chart-4: oklch(0.5828 0.1809 259.7276);
+            --chart-5: oklch(0.5590 0 0);
+            --radius: 1.4rem;
+            --shadow-sm: 0px 2px 3px 0px hsl(0 0% 0% / 0.16), 0px 1px 2px -1px hsl(0 0% 0% / 0.16);
+            --shadow: 0px 2px 3px 0px hsl(0 0% 0% / 0.16), 0px 1px 2px -1px hsl(0 0% 0% / 0.16);
+            --shadow-md: 0px 2px 3px 0px hsl(0 0% 0% / 0.16), 0px 2px 4px -1px hsl(0 0% 0% / 0.16);
+            --tracking-normal: -0.025em;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', 'Segoe UI', sans-serif;
+            background: var(--muted);
+            min-height: 100vh;
+            padding: 0;
+            margin: 0;
+            letter-spacing: var(--tracking-normal);
+            color: var(--foreground);
+        }
+
+        .app-layout {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 340px;
+            background: var(--card);
+            border-right: 1px solid var(--border);
+            padding: 24px;
+            overflow-y: auto;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .sidebar-section {
+            margin-bottom: 16px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .sidebar-section:last-child {
+            margin-bottom: 0;
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .sidebar-section:first-child {
+            padding-bottom: 12px;
+            margin-bottom: 12px;
+        }
+
+        .sidebar-section-title {
+            font-size: 0.9em;
+            font-weight: 600;
+            color: var(--primary);
+            margin-bottom: 12px;
+            display: block;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .sidebar-header {
+            margin-bottom: 0;
+            padding-bottom: 0;
+        }
+
+        .sidebar-header h1 {
+            font-size: 1.4em;
+            margin-bottom: 6px;
+            font-weight: 700;
+            color: var(--foreground);
+        }
+
+        .sidebar-header p {
+            font-size: 0.8em;
+            color: var(--muted-foreground);
+            line-height: 1.4;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 16px;
+        }
+
+        .stat-card {
+            background: var(--accent);
+            padding: 10px 8px;
+            border-radius: calc(var(--radius) - 4px);
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.1em;
+            font-weight: 700;
+            color: var(--primary);
+            display: block;
+            line-height: 1.2;
+        }
+
+        .stat-label {
+            font-size: 0.7em;
+            color: var(--muted-foreground);
+            margin-top: 4px;
+            display: block;
+            line-height: 1.3;
+        }
+
+        .loading {
+            text-align: center;
+            color: var(--muted-foreground);
+            font-size: 1.2em;
+            padding: 40px;
+        }
+
+        .error {
+            background: var(--destructive);
+            color: var(--destructive-foreground);
+            padding: 20px;
+            border-radius: var(--radius);
+            text-align: center;
+            margin: 20px 0;
+            box-shadow: var(--shadow-md);
+        }
+
+        .info-bar {
+            background: var(--card);
+            padding: 12px 20px;
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+        }
+
+        .info-bar-text {
+            color: var(--primary);
+            font-size: 0.95em;
+            font-weight: 600;
+        }
+
+        .search-filter-container {
+            background: var(--card);
+            padding: 16px 20px;
+            border-radius: var(--radius);
+            margin-bottom: 16px;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--border);
+        }
+
+        .search-box {
+            margin-bottom: 0;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 0.95em;
+            font-family: inherit;
+            background: var(--background);
+            color: var(--foreground);
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) - 4px);
+            transition: all 0.2s ease;
+            box-sizing: border-box;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--accent);
+        }
+
+        .filter-section {
+            margin-top: 12px;
+        }
+
+        .filter-label {
+            display: block;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+
+        .filter-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .filter-btn {
+            padding: 6px 12px;
+            border: 1px solid var(--border);
+            background: var(--background);
+            color: var(--foreground);
+            border-radius: calc(var(--radius) - 6px);
+            cursor: pointer;
+            font-size: 0.8em;
+            font-weight: 500;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            flex: 0 0 auto;
+        }
+
+        .filter-btn:hover {
+            background: var(--accent);
+            color: var(--accent-foreground);
+        }
+
+        .filter-btn.active {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border-color: var(--primary);
+        }
+
+        .sidebar .filter-btn {
+            font-size: 0.75em;
+            padding: 6px 10px;
+        }
+
+        .clear-filters-btn {
+            padding: 8px 16px;
+            background: var(--destructive);
+            color: var(--destructive-foreground);
+            border: none;
+            border-radius: calc(var(--radius) - 4px);
+            cursor: pointer;
+            font-size: 0.875em;
+            font-weight: 500;
+            font-family: inherit;
+            transition: all 0.2s ease;
+            margin-left: auto;
+        }
+
+        .clear-filters-btn:hover {
+            opacity: 0.9;
+            transform: translateY(-1px);
+        }
+
+        .company-info-card {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            padding: 16px;
+            border-radius: var(--radius);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .company-info-card h3 {
+            margin: 0 0 8px 0;
+            font-size: 1em;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .company-info-card p {
+            margin: 0;
+            font-size: 0.875em;
+            opacity: 0.95;
+            line-height: 1.4;
+        }
+
+        .loading-status {
+            background: var(--accent);
+            padding: 12px;
+            border-radius: calc(var(--radius) - 4px);
+            text-align: center;
+            font-size: 0.875em;
+            color: var(--muted-foreground);
+        }
+
+        .capacity-input-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .capacity-input-wrapper {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .capacity-input {
+            flex: 1;
+            padding: 8px 12px;
+            font-size: 0.875em;
+            font-family: inherit;
+            background: var(--background);
+            color: var(--foreground);
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) - 4px);
+            text-align: center;
+        }
+
+        .capacity-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px var(--accent);
+        }
+
+        .capacity-label {
+            font-size: 0.75em;
+            color: var(--muted-foreground);
+        }
+
+        .distance-badge {
+            display: inline-block;
+            background: var(--chart-1);
+            color: white;
+            padding: 4px 10px;
+            border-radius: calc(var(--radius) - 8px);
+            font-size: 0.75em;
+            font-weight: 500;
+            margin-right: 6px;
+        }
+
+        .capacity-badge {
+            display: inline-block;
+            background: var(--chart-3);
+            color: white;
+            padding: 4px 10px;
+            border-radius: calc(var(--radius) - 8px);
+            font-size: 0.75em;
+            font-weight: 500;
+        }
+
+        .sort-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .sort-btn {
+            padding: 10px 14px;
+            background: var(--background);
+            color: var(--foreground);
+            border: 1px solid var(--border);
+            border-radius: calc(var(--radius) - 4px);
+            cursor: pointer;
+            font-size: 0.8em;
+            font-family: inherit;
+            font-weight: 500;
+            transition: all 0.2s ease;
+            text-align: left;
+            width: 100%;
+        }
+
+        .sort-btn:hover {
+            background: var(--accent);
+            color: var(--accent-foreground);
+        }
+
+        .sort-btn.active {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border-color: var(--primary);
+        }
+
+        .restaurants-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            padding: 16px 0;
+        }
+
+        .restaurant-card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 16px;
+            box-shadow: var(--shadow-sm);
+            transition: all 0.2s ease;
+            animation: fadeIn 0.4s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .restaurant-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+            border-color: var(--primary);
+        }
+
+        .restaurant-card h2 {
+            color: var(--foreground);
+            font-size: 1.1em;
+            font-weight: 600;
+            margin-bottom: 10px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .restaurant-info {
+            margin: 8px 0;
+        }
+
+        .info-row {
+            display: flex;
+            margin: 6px 0;
+            align-items: flex-start;
+            font-size: 0.85em;
+        }
+
+        .info-label {
+            font-weight: 500;
+            color: var(--muted-foreground);
+            min-width: 65px;
+            margin-right: 8px;
+        }
+
+        .info-value {
+            color: var(--foreground);
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .badge {
+            display: inline-block;
+            background: var(--primary);
+            color: var(--primary-foreground);
+            padding: 4px 10px;
+            border-radius: calc(var(--radius) - 8px);
+            font-size: 0.75em;
+            font-weight: 500;
+            margin-top: 8px;
+        }
+
+        .load-more-container {
+            text-align: center;
+            padding: 32px 20px;
+        }
+
+        .load-more-btn {
+            background: var(--primary);
+            color: var(--primary-foreground);
+            border: none;
+            padding: 12px 32px;
+            font-size: 0.95em;
+            font-weight: 600;
+            font-family: inherit;
+            border-radius: var(--radius);
+            cursor: pointer;
+            box-shadow: var(--shadow-md);
+            transition: all 0.2s ease;
+        }
+
+        .load-more-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+            opacity: 0.9;
+        }
+
+        .load-more-btn:disabled {
+            background: var(--muted);
+            color: var(--muted-foreground);
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .no-data {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px;
+            color: var(--muted-foreground);
+            font-size: 1.1em;
+        }
+
+        @media (max-width: 1400px) {
+            .restaurants-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 1200px) {
+            .restaurants-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .sidebar {
+                width: 300px;
+            }
+        }
+
+        @media (max-width: 968px) {
+            .app-layout {
+                flex-direction: column;
+            }
+
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: relative;
+                border-right: none;
+                border-bottom: 1px solid var(--border);
+                padding: 20px;
+            }
+
+            .main-content {
+                padding: 16px;
+            }
+
+            .restaurants-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-grid {
+                grid-template-columns: repeat(4, 1fr);
+            }
+
+            .sidebar-section {
+                padding-bottom: 16px;
+                margin-bottom: 16px;
+            }
+
+            .sort-buttons {
+                flex-direction: row;
+                gap: 8px;
+            }
+
+            .sort-btn {
+                flex: 1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <!-- React와 ReactDOM CDN -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel Standalone for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // API 설정
+        const API_KEY = 'e865621dc8cd66498bbe10e9623f68f125c7df0b08fa11eda0665de668637f3c';
+        const BASE_URL = 'https://api.odcloud.kr/api';
+        const ENDPOINT = '/3053840/v1/uddi:42c5aac8-3af4-4f1b-b80c-9c67dd397c40';
+        const ITEMS_PER_PAGE = 16; // 4x4 그리드
+
+        // 회사 정보
+        const COMPANY_ADDRESS = '서울 서초구 서초대로 411';
+        let COMPANY_COORDS = null;
+
+        // 카카오맵 초기화를 기다림
+        let geocoder = null;
+        let isKakaoMapAvailable = false;
+
+        // 카카오맵 로드 확인
+        if (typeof kakao !== 'undefined' && kakao.maps) {
+            kakao.maps.load(() => {
+                geocoder = new kakao.maps.services.Geocoder();
+                isKakaoMapAvailable = true;
+                console.log('✅ 카카오맵 API 로드 완료');
+            });
+        } else {
+            console.warn('⚠️ 카카오맵 API를 로드할 수 없습니다.');
+            isKakaoMapAvailable = false;
+        }
+
+
+        // 회사 주소의 좌표를 가져오는 함수
+        async function getCompanyCoordinates() {
+            return new Promise((resolve, reject) => {
+                if (!geocoder) {
+                    console.log('📍 회사 기본 좌표 사용: 서초구 중심');
+                    resolve({ lat: 37.4895, lng: 127.0134 }); // 서초구 대략적 좌표
+                    return;
+                }
+
+                geocoder.addressSearch(COMPANY_ADDRESS, (result, status) => {
+                    if (status === kakao.maps.services.Status.OK) {
+                        const coords = { lat: parseFloat(result[0].y), lng: parseFloat(result[0].x) };
+                        console.log('✅ 회사 좌표 확인:', coords);
+                        resolve(coords);
+                    } else {
+                        console.warn('⚠️ 회사 주소 좌표를 가져올 수 없습니다. 기본값을 사용합니다.');
+                        resolve({ lat: 37.4895, lng: 127.0134 });
+                    }
+                });
+            });
+        }
+
+        // 두 좌표 간의 직선 거리 계산 (Haversine formula)
+        function calculateDistanceBetweenCoords(lat1, lng1, lat2, lng2) {
+            const R = 6371e3; // 지구 반지름 (미터)
+            const φ1 = lat1 * Math.PI / 180;
+            const φ2 = lat2 * Math.PI / 180;
+            const Δφ = (lat2 - lat1) * Math.PI / 180;
+            const Δλ = (lng2 - lng1) * Math.PI / 180;
+
+            const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
+                    Math.cos(φ1) * Math.cos(φ2) *
+                    Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+            return R * c; // 미터 단위
+        }
+
+        // 주소로부터 좌표를 가져오고 거리 계산
+        async function calculateDistanceFromAddress(restaurantAddress) {
+            return new Promise((resolve) => {
+                if (!geocoder || !COMPANY_COORDS) {
+                    // 카카오맵을 사용할 수 없는 경우 개선된 추정 계산
+                    const addressMatch = restaurantAddress.match(/([\w가-힣]+동)/);
+                    const restaurantDong = addressMatch ? addressMatch[1] : '';
+                    
+                    // 도로명에서 번호 추출하여 거리 추정
+                    const roadNumberMatch = restaurantAddress.match(/(\d+)-?(\d*)/);
+                    const baseNumber = roadNumberMatch ? parseInt(roadNumberMatch[1]) : 0;
+                    
+                    let baseDistance = 800;
+                    let variance = 200;
+                    
+                    // 회사 주소: 서초대로 411
+                    // 같은 도로인 경우
+                    if (restaurantAddress.includes('서초대로')) {
+                        const diff = Math.abs(baseNumber - 411);
+                        baseDistance = Math.min(diff * 8, 1500); // 번지수 차이로 추정
+                        variance = 100;
+                    }
+                    // 서초동인 경우
+                    else if (restaurantDong === '서초동' || restaurantDong.includes('서초')) {
+                        baseDistance = 600;
+                        variance = 300;
+                    }
+                    // 방배동인 경우
+                    else if (restaurantDong.includes('방배')) {
+                        baseDistance = 1200;
+                        variance = 400;
+                    }
+                    // 기타
+                    else {
+                        baseDistance = 1500;
+                        variance = 500;
+                    }
+                    
+                    const distance = Math.max(200, baseDistance + Math.floor(Math.random() * variance - variance/2));
+                    const walkTime = Math.ceil(distance / 67); // 67m/분
+                    
+                    resolve({ distance, walkTime });
+                    return;
+                }
+
+                geocoder.addressSearch(restaurantAddress, (result, status) => {
+                    if (status === kakao.maps.services.Status.OK) {
+                        const restaurantLat = parseFloat(result[0].y);
+                        const restaurantLng = parseFloat(result[0].x);
+                        
+                        const distanceInMeters = calculateDistanceBetweenCoords(
+                            COMPANY_COORDS.lat, 
+                            COMPANY_COORDS.lng, 
+                            restaurantLat, 
+                            restaurantLng
+                        );
+                        
+                        // 도보 시간 계산 (평균 속도 4km/h = 67m/min)
+                        const walkTimeInMinutes = Math.ceil(distanceInMeters / 67);
+                        
+                        resolve({ 
+                            distance: Math.round(distanceInMeters), 
+                            walkTime: walkTimeInMinutes 
+                        });
+                    } else {
+                        // geocoding 실패 시 기본 추정
+                        resolve({ distance: 800, walkTime: 12 });
+                    }
+                });
+            });
+        }
+
+        function calculateCapacity(area) {
+            // 영업장 면적을 기반으로 수용 인원 계산
+            // 일반적으로 1인당 1.5-2㎡ 필요
+            if (!area || isNaN(area)) return '정보 없음';
+            const capacity = Math.floor(parseInt(area) / 1.7);
+            return capacity > 0 ? capacity : '정보 없음';
+        }
+
+        function getWalkingTimeText(walkTime) {
+            if (walkTime < 5) return `도보 ${walkTime}분 (매우 가까움)`;
+            if (walkTime < 10) return `도보 ${walkTime}분 (가까움)`;
+            if (walkTime < 15) return `도보 ${walkTime}분`;
+            return `도보 ${walkTime}분 (다소 멀음)`;
+        }
+
+        // 음식점 카드 컴포넌트
+        function RestaurantCard({ restaurant, index }) {
+            // 실제 필드명 사용
+            const name = restaurant['업소명'] || '정보 없음';
+            const address = restaurant['소재지(도로명)'] || '정보 없음';
+            const phone = restaurant['소재지전화'] || '정보 없음';
+            const type = restaurant['업태명'] || '정보 없음';
+            const mainFood = restaurant['주된음식'] || '정보 없음';
+            const area = restaurant['영업장면적'] || '정보 없음';
+            
+            // 거리 및 수용 인원
+            const walkTime = restaurant.walkTime || 15;
+            const distanceInMeters = restaurant.distance || 1000;
+            const capacity = restaurant.capacity || calculateCapacity(area);
+            const walkingTimeText = getWalkingTimeText(walkTime);
+            
+            // 거리 표시 (1km 이상이면 km로, 아니면 m로)
+            const distanceText = distanceInMeters >= 1000 
+                ? `${(distanceInMeters / 1000).toFixed(1)}km`
+                : `${distanceInMeters}m`;
+
+            return (
+                <div className="restaurant-card" style={{ animationDelay: `${(index % ITEMS_PER_PAGE) * 0.03}s` }}>
+                    <h2>{name}</h2>
+                    <div style={{ marginBottom: '12px' }}>
+                        <span className="distance-badge">🚶 {walkingTimeText}</span>
+                        <span className="capacity-badge">👥 {capacity}명</span>
+                    </div>
+                    <div className="restaurant-info">
+                        <div className="info-row">
+                            <span className="info-label">📍 거리:</span>
+                            <span className="info-value">{distanceText}</span>
+                        </div>
+                        <div className="info-row">
+                            <span className="info-label">📍 주소:</span>
+                            <span className="info-value">{address}</span>
+                        </div>
+                        <div className="info-row">
+                            <span className="info-label">📞 전화:</span>
+                            <span className="info-value">{phone}</span>
+                        </div>
+                        <div className="info-row">
+                            <span className="info-label">🍴 업종:</span>
+                            <span className="info-value">{type}</span>
+                        </div>
+                        <div className="info-row">
+                            <span className="info-label">🍽️ 메뉴:</span>
+                            <span className="info-value">{mainFood}</span>
+                        </div>
+                        <span className="badge">⭐ 모범음식점</span>
+                    </div>
+                </div>
+            );
+        }
+
+        // 메인 앱 컴포넌트
+        function App() {
+            const [restaurants, setRestaurants] = useState([]);
+            const [displayCount, setDisplayCount] = useState(ITEMS_PER_PAGE);
+            const [loading, setLoading] = useState(true);
+            const [error, setError] = useState(null);
+            const [searchQuery, setSearchQuery] = useState('');
+            const [selectedCategory, setSelectedCategory] = useState('전체');
+            const [minCapacity, setMinCapacity] = useState('');
+            const [sortBy, setSortBy] = useState('distance'); // 'distance' 또는 'capacity'
+
+            // 데이터 가져오기
+            useEffect(() => {
+                fetchAllRestaurants();
+            }, []);
+
+            async function fetchAllRestaurants() {
+                try {
+                    setLoading(true);
+                    
+                    // 회사 좌표 먼저 가져오기
+                    if (!COMPANY_COORDS) {
+                        COMPANY_COORDS = await getCompanyCoordinates();
+                        console.log('회사 좌표:', COMPANY_COORDS);
+                    }
+                    
+                    // 모든 데이터를 가져오기 위해 큰 값 설정 (최대 1000개)
+                    const url = `${BASE_URL}${ENDPOINT}?serviceKey=${API_KEY}&page=1&perPage=1000`;
+                    
+                    console.log('API 호출 URL:', url);
+                    
+                    const response = await fetch(url);
+                    
+                    if (!response.ok) {
+                        throw new Error(`HTTP error! status: ${response.status}`);
+                    }
+                    
+                    const result = await response.json();
+                    console.log('받은 데이터:', result);
+                    
+                    // 데이터 구조 확인 (data.data 또는 data.records 등)
+                    const data = result.data || result.records || result;
+                    
+                    if (!data || data.length === 0) {
+                        throw new Error('데이터가 없습니다.');
+                    }
+                    
+                    // 각 레스토랑의 거리 계산 (비동기 처리)
+                    console.log('거리 계산 중...');
+                    const enrichedData = await Promise.all(
+                        data.map(async (restaurant) => {
+                            const address = restaurant['소재지(도로명)'] || '';
+                            const distanceInfo = await calculateDistanceFromAddress(address);
+                            
+                            return {
+                                ...restaurant,
+                                distance: distanceInfo.distance,
+                                walkTime: distanceInfo.walkTime,
+                                capacity: calculateCapacity(restaurant['영업장면적'])
+                            };
+                        })
+                    );
+                    
+                    console.log('거리 계산 완료');
+                    setRestaurants(enrichedData);
+                    setLoading(false);
+                } catch (err) {
+                    console.error('데이터 가져오기 실패:', err);
+                    setError(err.message);
+                    setLoading(false);
+                }
+            }
+
+            // 더 보기 버튼 클릭
+            function handleLoadMore() {
+                setDisplayCount(prevCount => prevCount + ITEMS_PER_PAGE);
+            }
+
+            // 검색어 변경
+            function handleSearchChange(e) {
+                setSearchQuery(e.target.value);
+                setDisplayCount(ITEMS_PER_PAGE); // 검색 시 표시 개수 초기화
+            }
+
+            // 카테고리 선택
+            function handleCategoryChange(category) {
+                setSelectedCategory(category);
+                setDisplayCount(ITEMS_PER_PAGE); // 필터 변경 시 표시 개수 초기화
+            }
+
+            // 회식 인원 변경
+            function handleCapacityChange(e) {
+                setMinCapacity(e.target.value);
+                setDisplayCount(ITEMS_PER_PAGE);
+            }
+
+            // 정렬 방식 변경
+            function handleSortChange(sortType) {
+                setSortBy(sortType);
+            }
+
+            // 필터 초기화
+            function handleClearFilters() {
+                setSearchQuery('');
+                setSelectedCategory('전체');
+                setMinCapacity('');
+                setDisplayCount(ITEMS_PER_PAGE);
+            }
+
+            // 업종 목록 추출 (중복 제거)
+            const categories = ['전체', ...new Set(restaurants.map(r => r['업태명']).filter(Boolean))];
+
+            // 필터링된 음식점 목록
+            let filteredRestaurants = restaurants.filter(restaurant => {
+                // 검색어 필터
+                const matchesSearch = searchQuery === '' || 
+                    restaurant['업소명']?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    restaurant['소재지(도로명)']?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+                    restaurant['주된음식']?.toLowerCase().includes(searchQuery.toLowerCase());
+
+                // 카테고리 필터
+                const matchesCategory = selectedCategory === '전체' || 
+                    restaurant['업태명'] === selectedCategory;
+
+                // 수용 인원 필터
+                const capacity = restaurant.capacity;
+                const matchesCapacity = minCapacity === '' || 
+                    (typeof capacity === 'number' && capacity >= parseInt(minCapacity));
+
+                return matchesSearch && matchesCategory && matchesCapacity;
+            });
+
+            // 정렬
+            filteredRestaurants = [...filteredRestaurants].sort((a, b) => {
+                if (sortBy === 'distance') {
+                    // 도보 시간 기준으로 정렬
+                    return (a.walkTime || 999) - (b.walkTime || 999);
+                } else if (sortBy === 'capacity') {
+                    const capA = typeof a.capacity === 'number' ? a.capacity : 0;
+                    const capB = typeof b.capacity === 'number' ? b.capacity : 0;
+                    return capB - capA;
+                }
+                return 0;
+            });
+
+            // 현재 표시할 음식점 목록
+            const displayedRestaurants = filteredRestaurants.slice(0, displayCount);
+            const hasMore = displayCount < filteredRestaurants.length;
+
+            if (loading) {
+                return (
+                    <div className="app-layout">
+                        <div className="sidebar">
+                            <div className="sidebar-header">
+                                <h1>🏢 회식 장소 추천</h1>
+                                <p>우리 회사 근처 모범음식점을 찾아보세요</p>
+                            </div>
+                            <div className="loading-status">
+                                ⏳ 데이터를 불러오는 중...
+                            </div>
+                        </div>
+                        <div className="main-content">
+                            <div className="loading">
+                                {isKakaoMapAvailable 
+                                    ? '📍 카카오맵 API로 정확한 거리를 계산하고 있습니다...'
+                                    : '📊 주소 기반으로 거리를 추정하고 있습니다...'}
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (error) {
+                return (
+                    <div className="app-layout">
+                        <div className="sidebar">
+                            <div className="sidebar-header">
+                                <h1>🏢 회식 장소 추천</h1>
+                                <p>우리 회사 근처 모범음식점을 찾아보세요</p>
+                            </div>
+                        </div>
+                        <div className="main-content">
+                            <div className="error">
+                                <h3>⚠️ 오류 발생</h3>
+                                <p>{error}</p>
+                                <p style={{ marginTop: '10px', fontSize: '0.875em', opacity: 0.9 }}>
+                                    콘솔을 확인하여 자세한 오류 정보를 확인하세요.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="app-layout">
+                    {/* 사이드바 */}
+                    <div className="sidebar">
+                        <div className="sidebar-section">
+                            <div className="sidebar-header">
+                                <h1>🏢 회식 장소 추천</h1>
+                                <p>우리 회사 근처 모범음식점을 카카오맵 API로 정확하게 찾아보세요</p>
+                            </div>
+                        </div>
+
+                        <div className="sidebar-section">
+                            <div className="company-info-card">
+                                <h3>📍 우리 회사</h3>
+                                <p>{COMPANY_ADDRESS}</p>
+                                <p style={{ 
+                                    marginTop: '8px', 
+                                    fontSize: '0.75em', 
+                                    opacity: 0.8,
+                                    borderTop: '1px solid rgba(255,255,255,0.3)',
+                                    paddingTop: '8px'
+                                }}>
+                                    {isKakaoMapAvailable 
+                                        ? '✅ 카카오맵 API 활성화 (정확한 거리)'
+                                        : '⚠️ 주소 기반 추정 거리 사용'}
+                                </p>
+                            </div>
+                        </div>
+
+                        <div className="sidebar-section">
+                            <div className="stats-grid">
+                                <div className="stat-card">
+                                    <span className="stat-value">{restaurants.length}</span>
+                                    <span className="stat-label">전체 음식점</span>
+                                </div>
+                                <div className="stat-card">
+                                    <span className="stat-value">{filteredRestaurants.length}</span>
+                                    <span className="stat-label">검색 결과</span>
+                                </div>
+                                <div className="stat-card">
+                                    <span className="stat-value">{categories.length - 1}</span>
+                                    <span className="stat-label">업종 수</span>
+                                </div>
+                                <div className="stat-card">
+                                    <span className="stat-value">
+                                        {filteredRestaurants.length > 0 
+                                            ? Math.min(...filteredRestaurants.map(r => r.walkTime || 999))
+                                            : 0}분
+                                    </span>
+                                    <span className="stat-label">최단 거리</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 업종별 필터 */}
+                        <div className="sidebar-section">
+                            <span className="sidebar-section-title">🍴 업종별 필터</span>
+                            <div className="filter-buttons">
+                                {categories.map(category => (
+                                    <button
+                                        key={category}
+                                        className={`filter-btn ${selectedCategory === category ? 'active' : ''}`}
+                                        onClick={() => handleCategoryChange(category)}
+                                    >
+                                        {category}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* 회식 인원 */}
+                        <div className="sidebar-section">
+                            <span className="sidebar-section-title">👥 회식 인원</span>
+                            <div className="capacity-input-container">
+                                <div className="capacity-input-wrapper">
+                                    <input
+                                        type="number"
+                                        className="capacity-input"
+                                        placeholder="인원수"
+                                        value={minCapacity}
+                                        onChange={handleCapacityChange}
+                                        min="1"
+                                    />
+                                    <span className="capacity-label">명 이상</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* 정렬 */}
+                        <div className="sidebar-section">
+                            <span className="sidebar-section-title">📊 정렬</span>
+                            <div className="sort-buttons">
+                                <button
+                                    className={`sort-btn ${sortBy === 'distance' ? 'active' : ''}`}
+                                    onClick={() => handleSortChange('distance')}
+                                >
+                                    🚶 가까운 순
+                                </button>
+                                <button
+                                    className={`sort-btn ${sortBy === 'capacity' ? 'active' : ''}`}
+                                    onClick={() => handleSortChange('capacity')}
+                                >
+                                    👥 수용인원 많은 순
+                                </button>
+                            </div>
+                        </div>
+
+                        {/* 필터 초기화 */}
+                        {(searchQuery !== '' || selectedCategory !== '전체' || minCapacity !== '') && (
+                            <div className="sidebar-section">
+                                <button
+                                    className="clear-filters-btn"
+                                    onClick={handleClearFilters}
+                                    style={{ width: '100%' }}
+                                >
+                                    ✕ 모든 필터 초기화
+                                </button>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* 메인 콘텐츠 */}
+                    <div className="main-content">
+                        <div className="container">
+                            {/* 검색 영역 */}
+                            <div className="search-filter-container">
+                                <div className="search-box">
+                                    <input
+                                        type="text"
+                                        className="search-input"
+                                        placeholder="🔍 음식점명, 주소, 메뉴로 검색하세요..."
+                                        value={searchQuery}
+                                        onChange={handleSearchChange}
+                                    />
+                                </div>
+                            </div>
+
+                    <div className="info-bar">
+                        <span className="info-bar-text">
+                            {searchQuery || selectedCategory !== '전체' || minCapacity !== '' 
+                                ? `🎯 추천 음식점: ${filteredRestaurants.length}개 중 ${displayedRestaurants.length}개 표시`
+                                : `📋 전체 ${restaurants.length}개 중 ${displayedRestaurants.length}개 표시`
+                            }
+                        </span>
+                    </div>
+
+                    {displayedRestaurants.length > 0 ? (
+                        <div className="restaurants-grid">
+                            {displayedRestaurants.map((restaurant, index) => (
+                                <RestaurantCard 
+                                    key={index} 
+                                    restaurant={restaurant} 
+                                    index={index}
+                                />
+                            ))}
+                        </div>
+                    ) : (
+                        <div className="no-data">
+                            검색 결과가 없습니다. 다른 검색어나 필터를 시도해보세요.
+                        </div>
+                    )}
+
+                    {hasMore && displayedRestaurants.length > 0 && (
+                        <div className="load-more-container">
+                            <button 
+                                className="load-more-btn" 
+                                onClick={handleLoadMore}
+                            >
+                                더 보기 ({filteredRestaurants.length - displayCount}개 남음)
+                            </button>
+                        </div>
+                    )}
+
+                    {!hasMore && filteredRestaurants.length > ITEMS_PER_PAGE && (
+                        <div className="load-more-container">
+                            <div style={{ color: 'var(--muted-foreground)', fontSize: '1em', fontWeight: '500' }}>
+                                ✅ 모든 검색 결과를 표시했습니다
+                            </div>
+                        </div>
+                    )}
+                        </div>
+                    </div>
+                </div>
+            );
+        }
+
+        // React 앱 렌더링
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
+
